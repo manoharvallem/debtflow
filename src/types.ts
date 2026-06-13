@@ -7,6 +7,8 @@ export type CandidateStage =
 
 export type TransactionType = 'DEBT' | 'PAYMENT';
 
+export type DebtorCategory = 'INTERVIEW' | 'TUITION';
+
 export interface Transaction {
   id: string;
   debtorId: string;
@@ -36,6 +38,7 @@ export interface Debtor {
   lastStageDate?: string;
   joiningDate?: string;
   labels: string[];
+  category: DebtorCategory;
   mobile?: string;
   email?: string;
 }
