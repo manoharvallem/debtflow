@@ -7,7 +7,7 @@ interface EditDebtorModalProps {
   debtor: Debtor | null;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { id: string; name: string; totalDebt: number; labels: string[]; joiningDate?: string; mobile: string; email: string }) => void;
+  onSave: (data: { id: string; name: string; totalDebt: number; labels: string[]; category: 'INTERVIEW' | 'TUITION'; joiningDate?: string; mobile: string; email: string }) => void;
 }
 
 const containerVariants = {
@@ -39,6 +39,7 @@ export const EditDebtorModal: React.FC<EditDebtorModalProps> = ({ debtor, isOpen
   const [name, setName] = useState('');
   const [totalDebt, setTotalDebt] = useState('');
   const [labels, setLabels] = useState('');
+  const [category, setCategory] = useState<'INTERVIEW' | 'TUITION'>('INTERVIEW');
   const [joiningDate, setJoiningDate] = useState('');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
@@ -48,6 +49,7 @@ export const EditDebtorModal: React.FC<EditDebtorModalProps> = ({ debtor, isOpen
     setName(debtor.name);
     setTotalDebt(String(debtor.totalDebt));
     setLabels(debtor.labels.join(', '));
+    setCategory(debtor.category || 'INTERVIEW');
     setJoiningDate(debtor.joiningDate || '');
     setMobile(debtor.mobile || '');
     setEmail(debtor.email || '');
@@ -61,6 +63,7 @@ export const EditDebtorModal: React.FC<EditDebtorModalProps> = ({ debtor, isOpen
       name: name.trim(),
       totalDebt: parseFloat(totalDebt) || 0,
       labels: labels.split(',').map((label) => label.trim()).filter(Boolean),
+      category,
       joiningDate: debtor.currentStage === 'OFFER_RELEASED' ? joiningDate || undefined : debtor.joiningDate,
       mobile,
       email,
@@ -180,7 +183,25 @@ export const EditDebtorModal: React.FC<EditDebtorModalProps> = ({ debtor, isOpen
                   </div>
                 </motion.div>
 
-                 {/* Tag Selection */}
+                 {/* Category select field */}
+                <motion.div variants={itemVariants} className="space-y-2">
+                  <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-[0.2em] ml-2">Category</label>
+                  <div className="relative group">
+                    <select
+                      value={category}
+                      onChange={(event) => setCategory(event.target.value as 'INTERVIEW' | 'TUITION')}
+                      className="w-full pl-4 pr-10 py-4 bg-white/35 rounded-2xl border border-white/50 shadow-xs appearance-none font-bold text-sm outline-none transition-all cursor-pointer"
+                    >
+                      <option value="INTERVIEW">Interview</option>
+                      <option value="TUITION">Tuition</option>
+                    </select>
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                      <span className="text-xs font-bold uppercase tracking-[0.2em]">v</span>
+                    </div>
+                  </div>
+                </motion.div>
+
+                {/* Tag Selection */}
                 <motion.div variants={itemVariants} className="space-y-2">
                   <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-[0.2em] ml-2">Portfolio Labels</label>
                   <div className="relative group">

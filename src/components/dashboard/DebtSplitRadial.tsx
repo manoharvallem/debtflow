@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, TrendingDown, Users, Sparkles } from 'lucide-react';
 import { formatINR, formatINRCompact, cn } from '../../lib/utils';
 import { Debtor } from '../../types';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 interface DebtSplitRadialProps {
   collected: number;
@@ -14,6 +14,7 @@ interface DebtSplitRadialProps {
   totalProfiles: number;
   profilesCompleted: number;
   profilesRemaining: number;
+  labelCounts: { label: string; count: number }[];
 }
 
 export const DebtSplitRadial: React.FC<DebtSplitRadialProps> = ({ 
@@ -24,7 +25,8 @@ export const DebtSplitRadial: React.FC<DebtSplitRadialProps> = ({
   monthPoints, 
   totalProfiles, 
   profilesCompleted, 
-  profilesRemaining
+  profilesRemaining,
+  labelCounts,
 }) => {
   const safeTotal = Math.max(collected + remaining, 1);
   const collectedPercent = Math.min(100, Math.max(0, (collected / safeTotal) * 100));
@@ -276,6 +278,55 @@ export const DebtSplitRadial: React.FC<DebtSplitRadialProps> = ({
                   activeDot={{ r: 4, strokeWidth: 0, fill: '#0ea5e9' }}
                 />
               </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Label distribution trend chart */}
+        <div className="rounded-[26px] bg-white/15 border border-white/40 p-5 shadow-xs backdrop-blur-xl mt-5">
+          <div className="flex items-start justify-between gap-4 mb-4">
+            <div>
+              <h4 className="text-base sm:text-lg font-extrabold text-[#0f172a] tracking-tight leading-none font-display">Label Count Trend</h4>
+              <p className="text-[8.5px] uppercase tracking-[0.2em] text-slate-500 font-extrabold mt-1.5 font-sans">Candidate counts by label</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[8.5px] uppercase tracking-widest text-[#3D4E3D] font-extrabold leading-none">Unique Tags</p>
+              <p className="text-sm font-extrabold text-[#0f172a] tabular-nums mt-1 font-display">{labelCounts.length}</p>
+            </div>
+          </div>
+
+          <div className="h-44 rounded-2xl bg-white/20 border border-white/30 p-2 overflow-hidden">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={labelCounts} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
+                <CartesianGrid stroke="rgba(148,163,184,0.12)" strokeDasharray="3 5" vertical={false} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#475569', fontSize: 10, fontWeight: 700 }} />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: '#475569', fontSize: 10, fontWeight: 700 }}
+                  domain={['dataMin', 'dataMax']}
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(37,99,235,0.08)' }}
+                  formatter={(value) => [String(value), 'Count']}
+                  contentStyle={{
+                    borderRadius: 16,
+                    border: '1px solid rgba(255,255,255,0.7)',
+                    background: 'rgba(255,255,255,0.9)',
+                    boxShadow: '0 12px 32px rgba(15,23,42,0.1)',
+                    color: '#0f172a',
+                    fontWeight: 800,
+                    fontSize: 11
+                  }}
+                />
+                <defs>
+                  <linearGradient id="labelBarGradient" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stopColor="#2563eb" stopOpacity={0.92} />
+                    <stop offset="100%" stopColor="#2563eb" stopOpacity={0.2} />
+                  </linearGradient>
+                </defs>
+                <Bar dataKey="count" fill="url(#labelBarGradient)" radius={[10, 10, 0, 0]} />
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>

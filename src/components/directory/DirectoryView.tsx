@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Debtor } from '../../types';
-import { Search, Filter, ChevronRight, Pencil } from 'lucide-react';
+import { Search, ChevronRight, Pencil } from 'lucide-react';
 import { cn, formatDateOnly, formatINR } from '../../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { CANDIDATE_STAGE_META, getStageProgress } from '../../constants';
@@ -12,20 +12,78 @@ interface DirectoryViewProps {
   onEditDebtor: (debtor: Debtor, e?: React.MouseEvent) => void;
 }
 
+const SORT_FIELDS = [
+  { key: 'identity', label: 'Identity', ascLabel: 'A-Z', descLabel: 'Z-A' },
+  { key: 'totalImpact', label: 'Total Impact', ascLabel: 'Low → High', descLabel: 'High → Low' },
+  { key: 'settled', label: 'Settled', ascLabel: 'Low → High', descLabel: 'High → Low' },
+  { key: 'outstanding', label: 'Outstanding', ascLabel: 'Low → High', descLabel: 'High → Low' },
+  { key: 'workflow', label: 'Workflow', ascLabel: 'A-Z', descLabel: 'Z-A' },
+  { key: 'recovery', label: 'Recovery', ascLabel: 'Low → High', descLabel: 'High → Low' },
+] as const;
+
+type SortField = (typeof SORT_FIELDS)[number]['key'];
+
+type SortOrder = 'asc' | 'desc';
+
 export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectDebtor, onDeleteDebtor, onEditDebtor }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeLabel, setActiveLabel] = useState<string>('ALL');
+  const [sortField, setSortField] = useState<SortField>('identity');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
 
   const availableLabels = useMemo(
     () => ['ALL', ...Array.from(new Set(debtors.flatMap((debtor) => debtor.labels.map((label) => label.trim()).filter(Boolean)))).sort((a, b) => a.localeCompare(b))],
     [debtors],
   );
 
-  const filteredDebtors = debtors.filter((debtor) => {
-    const matchesSearch = debtor.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesLabel = activeLabel === 'ALL' || debtor.labels.includes(activeLabel);
-    return matchesSearch && matchesLabel;
-  });
+  const sortedDebtors = [...debtors]
+    .filter((debtor) => {
+      const searchMatch = debtor.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const labelMatch = activeLabel === 'ALL' || debtor.labels.map((label) => label.trim()).includes(activeLabel);
+      return searchMatch && labelMatch;
+    })
+    .sort((a, b) => {
+      const outstandingA = Math.max(a.totalDebt - a.amountPaid, 0);
+      const outstandingB = Math.max(b.totalDebt - b.amountPaid, 0);
+      const stageA = CANDIDATE_STAGE_META[a.currentStage].label;
+      const stageB = CANDIDATE_STAGE_META[b.currentStage].label;
+      let compareValue = 0;
+
+      switch (sortField) {
+        case 'identity':
+          compareValue = a.name.localeCompare(b.name);
+          break;
+        case 'totalImpact':
+          compareValue = a.totalDebt - b.totalDebt;
+          break;
+        case 'settled':
+          compareValue = a.amountPaid - b.amountPaid;
+          break;
+        case 'outstanding':
+          compareValue = outstandingA - outstandingB;
+          break;
+        case 'workflow':
+          compareValue = stageA.localeCompare(stageB);
+          break;
+        case 'recovery': {
+          const recoveryA = a.totalDebt > 0 ? (a.amountPaid / a.totalDebt) * 100 : 0;
+          const recoveryB = b.totalDebt > 0 ? (b.amountPaid / b.totalDebt) * 100 : 0;
+          compareValue = recoveryA - recoveryB;
+          break;
+        }
+      }
+
+      return sortOrder === 'asc' ? compareValue : -compareValue;
+    });
+
+  const toggleSortField = (field: SortField) => {
+    if (sortField === field) {
+      setSortOrder((order) => (order === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortField(field);
+      setSortOrder('asc');
+    }
+  };
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="space-y-5 sm:space-y-8 flex-1 flex flex-col">
@@ -34,12 +92,9 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectD
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1A1A1A]">Network Directory</h2>
           <p className="text-gray-500 font-medium tracking-tight">Managing {debtors.length} active profiles across your dashboard.</p>
         </div>
-        <div className="flex gap-3 w-full md:w-auto">
-          <div className="relative flex-1 md:flex-none">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-            <input type="text" placeholder="Search names..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-12 pr-6 py-3 bg-white/60 backdrop-blur-xl rounded-2xl border border-white/40 shadow-sm focus:ring-2 ring-[#3D4E3D]/10 w-full md:w-64 text-sm font-medium" />
-          </div>
-          <button className="p-3 bg-white/60 backdrop-blur-xl rounded-2xl border border-white/40 shadow-sm text-gray-500 hover:bg-white transition-all"><Filter size={20} /></button>
+        <div className="relative flex-1 md:flex-none">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+          <input type="text" placeholder="Search names..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-12 pr-6 py-3 bg-white/60 backdrop-blur-xl rounded-2xl border border-white/40 shadow-sm focus:ring-2 ring-[#3D4E3D]/10 w-full md:w-64 text-sm font-medium" />
         </div>
       </div>
 
@@ -48,6 +103,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectD
           {availableLabels.map((label) => (
             <button
               key={label}
+              type="button"
               onClick={() => setActiveLabel(label)}
               className={cn(
                 'rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-widest border transition-all',
@@ -64,7 +120,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectD
 
       <div className="md:hidden space-y-3">
         <AnimatePresence mode="popLayout">
-          {filteredDebtors.map((debtor) => {
+          {sortedDebtors.map((debtor) => {
             const balance = debtor.totalDebt - debtor.amountPaid;
             const progress = (debtor.amountPaid / Math.max(debtor.totalDebt, 1)) * 100 || 0;
             const stageMeta = CANDIDATE_STAGE_META[debtor.currentStage];
@@ -97,9 +153,17 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectD
                 </div>
 
                 <div className="mt-4 flex items-center justify-between gap-3">
-                  <span className={cn('text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full', stageMeta.badgeClassName)}>{stageMeta.shortLabel}</span>
+                  <span className={cn('text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full', debtor.category === 'TUITION' ? 'bg-amber-500/12 text-amber-900 border border-amber-500/25' : stageMeta.badgeClassName)}>
+                    {debtor.category === 'TUITION' ? 'Tuition' : stageMeta.shortLabel}
+                  </span>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
-                    {debtor.joiningDate ? `Joining ${formatDateOnly(debtor.joiningDate)}` : debtor.lastStageDate ? `Workflow ${Math.round(getStageProgress(debtor.currentStage))}%` : 'No workflow notes'}
+                    {debtor.category === 'TUITION'
+                      ? 'Tuition only'
+                      : debtor.joiningDate
+                        ? `Joining ${formatDateOnly(debtor.joiningDate)}`
+                        : debtor.lastStageDate
+                          ? `Workflow ${Math.round(getStageProgress(debtor.currentStage))}%`
+                          : 'No workflow notes'}
                   </p>
                 </div>
 
@@ -120,19 +184,48 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectD
           <table className="w-full text-left">
             <thead>
               <tr className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400 border-b border-gray-100/50">
-                <th className="px-8 py-6">Identity</th>
-                <th className="px-8 py-6">Total Impact</th>
-                <th className="px-8 py-6">Settled</th>
-                <th className="px-8 py-6">Outstanding</th>
-                <th className="px-8 py-6">Workflow</th>
-                <th className="px-8 py-6">Joining</th>
-                <th className="px-8 py-6">Recovery</th>
+                <th className="px-8 py-6">
+                  <button type="button" onClick={() => toggleSortField('identity')} className="flex items-center gap-2 font-bold text-slate-500 hover:text-slate-900 transition-colors">
+                    Identity
+                    <span>{sortField === 'identity' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span>
+                  </button>
+                </th>
+                <th className="px-8 py-6">
+                  <button type="button" onClick={() => toggleSortField('totalImpact')} className="flex items-center gap-2 font-bold text-slate-500 hover:text-slate-900 transition-colors">
+                    Total Impact
+                    <span>{sortField === 'totalImpact' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span>
+                  </button>
+                </th>
+                <th className="px-8 py-6">
+                  <button type="button" onClick={() => toggleSortField('settled')} className="flex items-center gap-2 font-bold text-slate-500 hover:text-slate-900 transition-colors">
+                    Settled
+                    <span>{sortField === 'settled' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span>
+                  </button>
+                </th>
+                <th className="px-8 py-6">
+                  <button type="button" onClick={() => toggleSortField('outstanding')} className="flex items-center gap-2 font-bold text-slate-500 hover:text-slate-900 transition-colors">
+                    Outstanding
+                    <span>{sortField === 'outstanding' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span>
+                  </button>
+                </th>
+                <th className="px-8 py-6">
+                  <button type="button" onClick={() => toggleSortField('workflow')} className="flex items-center gap-2 font-bold text-slate-500 hover:text-slate-900 transition-colors">
+                    Workflow
+                    <span>{sortField === 'workflow' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span>
+                  </button>
+                </th>
+                <th className="px-8 py-6">
+                  <button type="button" onClick={() => toggleSortField('recovery')} className="flex items-center gap-2 font-bold text-slate-500 hover:text-slate-900 transition-colors">
+                    Recovery
+                    <span>{sortField === 'recovery' ? (sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span>
+                  </button>
+                </th>
                 <th className="px-8 py-6 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100/30">
               <AnimatePresence mode="popLayout">
-                {filteredDebtors.map((debtor) => {
+                {sortedDebtors.map((debtor) => {
                   const balance = debtor.totalDebt - debtor.amountPaid;
                   const progress = (debtor.amountPaid / Math.max(debtor.totalDebt, 1)) * 100 || 0;
                   const stageMeta = CANDIDATE_STAGE_META[debtor.currentStage];
@@ -156,8 +249,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectD
                       <td className="px-8 py-5 text-sm font-bold text-[#1A1A1A]">{formatINR(debtor.totalDebt)}</td>
                       <td className="px-8 py-5 text-sm font-medium text-emerald-600">{formatINR(debtor.amountPaid)}</td>
                       <td className="px-8 py-5 text-sm font-bold text-[#1A1A1A]">{formatINR(balance)}</td>
-                      <td className="px-8 py-5"><span className={cn('text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full', stageMeta.badgeClassName)}>{stageMeta.shortLabel}</span></td>
-                      <td className="px-8 py-5 text-sm font-medium text-gray-500">{debtor.joiningDate ? formatDateOnly(debtor.joiningDate) : '-'}</td>
+                      <td className="px-8 py-5"><span className={cn('text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full', debtor.category === 'TUITION' ? 'bg-amber-500/12 text-amber-900 border border-amber-500/25' : stageMeta.badgeClassName)}>{debtor.category === 'TUITION' ? 'Tuition' : stageMeta.shortLabel}</span></td>
                       <td className="px-8 py-5 min-w-[160px]">
                         <div className="w-full h-1.5 bg-gray-100/50 rounded-full overflow-hidden mb-1.5"><motion.div initial={{ width: 0 }} animate={{ width: `${progress}%` }} className="h-full bg-[#3D4E3D] rounded-full shadow-[0_0_8px_rgba(61,78,61,0.2)]" /></div>
                         <span className="text-[9px] text-gray-400 font-bold uppercase tracking-tight">{Math.round(progress)}% Recovered</span>
@@ -175,7 +267,7 @@ export const DirectoryView: React.FC<DirectoryViewProps> = ({ debtors, onSelectD
               </AnimatePresence>
             </tbody>
           </table>
-          {filteredDebtors.length === 0 && (
+          {sortedDebtors.length === 0 && (
             <div className="p-20 text-center">
               <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-dashed border-gray-200"><Search size={24} className="text-gray-300" /></div>
               <p className="text-gray-400 font-bold text-sm">No matches found in directory</p>

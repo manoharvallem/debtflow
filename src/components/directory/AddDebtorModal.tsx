@@ -6,7 +6,7 @@ import { format } from 'date-fns';
 interface AddDebtorModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: { name: string; initialDebt: number; note: string; referredDate: string; labels: string[]; mobile: string; email: string }) => void;
+  onSave: (data: { name: string; initialDebt: number; note: string; referredDate: string; labels: string[]; category: 'INTERVIEW' | 'TUITION'; mobile: string; email: string }) => void;
 }
 
 const containerVariants = {
@@ -39,6 +39,7 @@ export const AddDebtorModal: React.FC<AddDebtorModalProps> = ({ isOpen, onClose,
   const [initialDebt, setInitialDebt] = useState('');
   const [note, setNote] = useState('');
   const [labels, setLabels] = useState('');
+  const [category, setCategory] = useState<'INTERVIEW' | 'TUITION'>('INTERVIEW');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
   const [referredDate, setReferredDate] = useState(format(new Date(), 'yyyy-MM-dd'));
@@ -52,6 +53,7 @@ export const AddDebtorModal: React.FC<AddDebtorModalProps> = ({ isOpen, onClose,
       note,
       referredDate,
       labels: labels.split(',').map((label) => label.trim()).filter(Boolean),
+      category,
       mobile,
       email,
     });
@@ -59,6 +61,7 @@ export const AddDebtorModal: React.FC<AddDebtorModalProps> = ({ isOpen, onClose,
     setInitialDebt('');
     setNote('');
     setLabels('');
+    setCategory('INTERVIEW');
     setMobile('');
     setEmail('');
     setReferredDate(format(new Date(), 'yyyy-MM-dd'));
@@ -204,6 +207,24 @@ export const AddDebtorModal: React.FC<AddDebtorModalProps> = ({ isOpen, onClose,
                       rows={2.5} 
                       className="w-full pl-13 pr-5 py-4 bg-white/35 rounded-2xl font-bold text-sm outline-none transition-all resize-none" 
                     />
+                  </div>
+                </motion.div>
+
+                {/* Category select field */}
+                <motion.div variants={itemVariants} className="space-y-2">
+                  <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-[0.2em] ml-2">Category</label>
+                  <div className="relative group">
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value as 'INTERVIEW' | 'TUITION')}
+                      className="w-full pl-4 pr-10 py-4 bg-white/35 rounded-2xl border border-white/50 shadow-xs appearance-none font-bold text-sm outline-none transition-all cursor-pointer"
+                    >
+                      <option value="INTERVIEW">Interview</option>
+                      <option value="TUITION">Tuition</option>
+                    </select>
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                      <span className="text-xs font-bold uppercase tracking-[0.2em]">v</span>
+                    </div>
                   </div>
                 </motion.div>
 

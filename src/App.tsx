@@ -46,6 +46,9 @@ function migrateDebtor(raw: any): Debtor {
   const totalDebt = Number(raw?.totalDebt || 0);
   const amountPaid = Number(raw?.amountPaid || 0);
   const currentStage = normalizeStage(raw?.currentStage);
+  const categoryRaw = String(raw?.category || 'INTERVIEW').trim().toUpperCase();
+  const category = categoryRaw === 'TUITION' || categoryRaw === 'TUTION' ? 'TUITION' : 'INTERVIEW';
+
   return {
     id: String(raw?.id || Date.now()),
     name: String(raw?.name || 'Unnamed Person'),
@@ -63,6 +66,7 @@ function migrateDebtor(raw: any): Debtor {
     labels: Array.isArray(raw?.labels)
       ? raw.labels.map((label: unknown) => String(label).trim()).filter(Boolean)
       : String(raw?.labels || '').split(',').map((label) => label.trim()).filter(Boolean),
+    category,
   };
 }
 
@@ -275,6 +279,16 @@ export default function App() {
       return { key, label, amount };
     });
 
+    const labelCounts = Object.entries(debtors.reduce<Record<string, number>>((acc, debtor) => {
+      debtor.labels.forEach((label) => {
+        const trimmed = label.trim();
+        if (!trimmed) return;
+        acc[trimmed] = (acc[trimmed] || 0) + 1;
+      });
+      return acc;
+    }, {})).map(([label, count]) => ({ label, count }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
     const stageCounts = CANDIDATE_STAGE_ORDER.reduce<Record<CandidateStage, number>>((acc, stage) => {
       acc[stage] = debtors.filter(debtor => debtor.currentStage === stage).length;
       return acc;
@@ -286,7 +300,7 @@ export default function App() {
       OFFER_RELEASED: 0,
     });
 
-    return { totalOutstanding, collectedTillDate, totalManaged, totalProfiles, profilesCompleted, profilesRemaining, monthPoints, stageCounts };
+    return { totalOutstanding, collectedTillDate, totalManaged, totalProfiles, profilesCompleted, profilesRemaining, monthPoints, stageCounts, labelCounts };
   }, [debtors, transactions]);
 
   const searchResults = useMemo(() => {
@@ -348,7 +362,7 @@ export default function App() {
     setActiveTab('detail');
   };
 
-  const handleAddDebtor = (data: { name: string; initialDebt: number; note: string; referredDate: string; labels: string[]; mobile: string; email: string }) => {
+  const handleAddDebtor = (data: { name: string; initialDebt: number; note: string; referredDate: string; labels: string[]; category: 'INTERVIEW' | 'TUITION'; mobile: string; email: string }) => {
     const newDebtor: Debtor = {
       id: `${Date.now()}`,
       name: data.name,
@@ -358,6 +372,7 @@ export default function App() {
       currentStage: 'REFERRED_TO_HR',
       lastStageDate: data.referredDate,
       labels: data.labels,
+      category: data.category,
       mobile: data.mobile || undefined,
       email: data.email || undefined,
     };
@@ -392,7 +407,7 @@ export default function App() {
     syncAction({ type: 'upsertWorkflowEntry', workflowEntry: initialWorkflow });
   };
 
-  const handleEditDebtor = (data: { id: string; name: string; totalDebt: number; labels: string[]; joiningDate?: string; mobile: string; email: string }) => {
+  const handleEditDebtor = (data: { id: string; name: string; totalDebt: number; labels: string[]; category: 'INTERVIEW' | 'TUITION'; joiningDate?: string; mobile: string; email: string }) => {
     const nextDebtors = debtors.map(debtor => {
       if (debtor.id !== data.id) return debtor;
       const nextStatus = data.totalDebt > 0 && data.totalDebt <= debtor.amountPaid ? 'CURRENT' : debtor.status;
@@ -402,6 +417,7 @@ export default function App() {
         totalDebt: data.totalDebt,
         status: nextStatus,
         labels: data.labels,
+        category: data.category,
         joiningDate: data.joiningDate ?? debtor.joiningDate,
         mobile: data.mobile || undefined,
         email: data.email || undefined,
@@ -473,6 +489,7 @@ export default function App() {
                 totalManaged={stats.totalManaged}
                 debtors={debtors}
                 monthPoints={stats.monthPoints}
+                labelCounts={stats.labelCounts}
                 totalProfiles={stats.totalProfiles}
                 profilesCompleted={stats.profilesCompleted}
                 profilesRemaining={stats.profilesRemaining}

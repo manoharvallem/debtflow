@@ -46,14 +46,20 @@ export const PersonDetailView: React.FC<PersonDetailViewProps> = ({ debtor, tran
           <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
           Back List
         </button>
-        <div className="flex items-center gap-2">
-          <button 
-            onClick={onOpenWorkflowUpdate} 
-            className="flex items-center gap-2 px-4 py-2.5 bg-white/45 backdrop-blur-xl border border-white/50 rounded-2xl text-[#3D4E3D] hover:text-[#0f172a] hover:bg-white/70 font-bold text-xs select-none transition-all shadow-sm focus:outline-none"
-          >
-            <Workflow size={15} />
-            Update Stage
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {debtor.category !== 'TUITION' ? (
+            <button 
+              onClick={onOpenWorkflowUpdate} 
+              className="flex items-center gap-2 px-4 py-2.5 bg-white/45 backdrop-blur-xl border border-white/50 rounded-2xl text-[#3D4E3D] hover:text-[#0f172a] hover:bg-white/70 font-bold text-xs select-none transition-all shadow-sm focus:outline-none"
+            >
+              <Workflow size={15} />
+              Update Stage
+            </button>
+          ) : (
+            <div className="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-500 border border-slate-200 text-xs font-bold uppercase tracking-[0.2em]">
+              Workflow disabled for Tuition
+            </div>
+          )}
           <button 
             onClick={(event) => onEditDebtor(debtor, event)} 
             className="flex items-center gap-2 px-4 py-2.5 bg-white/45 backdrop-blur-xl border border-white/50 rounded-2xl text-[#3D4E3D] hover:text-[#0f172a] hover:bg-white/70 font-bold text-xs select-none transition-all shadow-sm focus:outline-none"
@@ -160,62 +166,77 @@ export const PersonDetailView: React.FC<PersonDetailViewProps> = ({ debtor, tran
           </div>
 
           {/* Workflow Stage summary card */}
-          <div className="glass-panel p-5 sm:p-7 space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-              <div>
-                <h3 className="text-base sm:text-lg font-extrabold text-[#0f172a] tracking-tight leading-none font-display">Tracking Pipeline</h3>
-                <p className="text-[8.5px] uppercase tracking-[0.2em] font-extrabold text-slate-500 mt-1.5">Candidate Context</p>
+          {debtor.category !== 'TUITION' ? (
+            <div className="glass-panel p-5 sm:p-7 space-y-4">
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
+                <div>
+                  <h3 className="text-base sm:text-lg font-extrabold text-[#0f172a] tracking-tight leading-none font-display">Tracking Pipeline</h3>
+                  <p className="text-[8.5px] uppercase tracking-[0.2em] font-extrabold text-slate-500 mt-1.5">Candidate Context</p>
+                </div>
+                <span className={cn('px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest', stageMeta.badgeClassName)}>
+                  {stageMeta.shortLabel}
+                </span>
               </div>
-              <span className={cn('px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest', stageMeta.badgeClassName)}>
-                {stageMeta.shortLabel}
-              </span>
-            </div>
 
-            <div className="space-y-3.5 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[9px] uppercase tracking-widest text-slate-400 font-extrabold">Active Stage</p>
-                <p className="font-extrabold text-[#0f172a] text-right">{stageMeta.label}</p>
+              <div className="space-y-3.5 text-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[9px] uppercase tracking-widest text-slate-400 font-extrabold">Active Stage</p>
+                  <p className="font-extrabold text-[#0f172a] text-right">{stageMeta.label}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[9px] uppercase tracking-widest text-slate-400 font-extrabold">Last Modified</p>
+                  <p className="font-extrabold text-slate-750 text-right">{formatDateOnly(debtor.lastStageDate) || '-'}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[9px] uppercase tracking-widest text-[#3D4E3D] font-extrabold">Date of Joining</p>
+                  <p className="font-extrabold text-[#3D4E3D] text-right">{formatDateOnly(debtor.joiningDate) || '-'}</p>
+                </div>
               </div>
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[9px] uppercase tracking-widest text-slate-400 font-extrabold">Last Modified</p>
-                <p className="font-extrabold text-slate-750 text-right">{formatDateOnly(debtor.lastStageDate) || '-'}</p>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-[9px] uppercase tracking-widest text-[#3D4E3D] font-extrabold">Date of Joining</p>
-                <p className="font-extrabold text-[#3D4E3D] text-right">{formatDateOnly(debtor.joiningDate) || '-'}</p>
-              </div>
-            </div>
 
-            <div className="pt-2">
-              <div className="h-1.5 rounded-full bg-gray-200/50 overflow-hidden mb-2">
-                <motion.div initial={{ width: 0 }} animate={{ width: `${workflowProgress}%` }} className={cn('h-full rounded-full', stageMeta.accentClassName)} />
+              <div className="pt-2">
+                <div className="h-1.5 rounded-full bg-gray-200/50 overflow-hidden mb-2">
+                  <motion.div initial={{ width: 0 }} animate={{ width: `${workflowProgress}%` }} className={cn('h-full rounded-full', stageMeta.accentClassName)} />
+                </div>
+                <p className="text-[9px] font-extrabold uppercase tracking-widest text-slate-500">{Math.round(workflowProgress)}% process pipeline completed</p>
               </div>
-              <p className="text-[9px] font-extrabold uppercase tracking-widest text-slate-500">{Math.round(workflowProgress)}% process pipeline completed</p>
-            </div>
 
-            {/* Stage tracker visualization list */}
-            <div className="space-y-2.5 pt-3 border-t border-white/10">
-              {CANDIDATE_STAGE_ORDER.map((stage, sIdx) => {
-                const meta = CANDIDATE_STAGE_META[stage];
-                const isComplete = sIdx < currentStageIndex || (debtor.currentStage === 'OFFER_RELEASED' && sIdx <= currentStageIndex);
-                const isCurrent = sIdx === currentStageIndex;
-                return (
-                  <div key={stage} className="flex items-center gap-3">
-                    <span className={cn('h-2.5 w-2.5 rounded-full shrink-0 outline-4 outline-transparent outline-offset-1', isCurrent || isComplete ? meta.accentClassName : 'bg-slate-300/80')} />
-                    <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
-                      <p className={cn('text-xs font-bold truncate', isCurrent ? 'text-[#0f172a] font-extrabold' : 'text-slate-500')}>{meta.label}</p>
-                      <span className={cn(
-                        'text-[8px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full whitespace-nowrap', 
-                        isCurrent || isComplete ? meta.badgeClassName : 'bg-white/20 text-slate-400'
-                      )}>
-                        {isCurrent ? 'Active' : isComplete ? 'Complete' : 'Pending'}
-                      </span>
+              {/* Stage tracker visualization list */}
+              <div className="space-y-2.5 pt-3 border-t border-white/10">
+                {CANDIDATE_STAGE_ORDER.map((stage, sIdx) => {
+                  const meta = CANDIDATE_STAGE_META[stage];
+                  const isComplete = sIdx < currentStageIndex || (debtor.currentStage === 'OFFER_RELEASED' && sIdx <= currentStageIndex);
+                  const isCurrent = sIdx === currentStageIndex;
+                  return (
+                    <div key={stage} className="flex items-center gap-3">
+                      <span className={cn('h-2.5 w-2.5 rounded-full shrink-0 outline-4 outline-transparent outline-offset-1', isCurrent || isComplete ? meta.accentClassName : 'bg-slate-300/80')} />
+                      <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
+                        <p className={cn('text-xs font-bold truncate', isCurrent ? 'text-[#0f172a] font-extrabold' : 'text-slate-500')}>{meta.label}</p>
+                        <span className={cn(
+                          'text-[8px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full whitespace-nowrap', 
+                          isCurrent || isComplete ? meta.badgeClassName : 'bg-white/20 text-slate-400'
+                        )}>
+                          {isCurrent ? 'Active' : isComplete ? 'Complete' : 'Pending'}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="glass-panel p-5 sm:p-7">
+              <div className="flex items-start gap-4">
+                <div className="shrink-0 mt-1 h-2.5 w-2.5 rounded-full bg-[#0f172a]" />
+                <div>
+                  <h3 className="text-base sm:text-lg font-extrabold text-[#0f172a] tracking-tight leading-none font-display">Tuition Candidate</h3>
+                  <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500 font-extrabold mt-1.5">Basic profile details only</p>
+                </div>
+              </div>
+              <p className="mt-4 text-sm text-slate-600 leading-relaxed">
+                Workflow tracking is disabled for Tuition category candidates. Only core loan and contact details appear on this profile.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Right Side: Ledger Logs and Workflow comments */}
@@ -301,7 +322,12 @@ export const PersonDetailView: React.FC<PersonDetailViewProps> = ({ debtor, tran
               <p className="text-[8.5px] text-gray-400 font-bold uppercase tracking-[0.2em] mt-1">Stage movement notes</p>
             </div>
 
-            {personWorkflow.length > 0 ? (
+            {debtor.category === 'TUITION' ? (
+              <div className="rounded-[24px] border border-dashed border-slate-300/50 bg-white/15 p-8 text-center">
+                <p className="font-extrabold text-slate-700 text-sm">Workflow is not available for Tuition category.</p>
+                <p className="text-[9px] font-extrabold uppercase tracking-widest text-[#3D4E3D]/70 mt-1">Switch the category to Interview to manage stages.</p>
+              </div>
+            ) : personWorkflow.length > 0 ? (
               <div className="space-y-3.5">
                 {personWorkflow.map((entry) => {
                   const meta = CANDIDATE_STAGE_META[entry.stage];
